@@ -1,0 +1,5 @@
+{
+  "name": "Simplified Scheduler",
+  "description": "A simple and visual front-end tool for managers to create and manage work schedules, time off, and vacations for their teams. The application runs entirely in the browser without a backend.",
+  "requestFramePermissions": []
+}

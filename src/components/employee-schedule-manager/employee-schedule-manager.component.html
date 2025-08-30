@@ -1,0 +1,205 @@
+@if (isOpen() && employee(); as emp) {
+  <div class="fixed inset-0 bg-black bg-opacity-50 z-40 flex justify-center items-center" (click)="onClose()">
+    <div class="bg-white rounded-lg shadow-2xl p-6 w-full max-w-2xl m-4" (click)="$event.stopPropagation()">
+      <div class="flex justify-between items-center border-b pb-3 mb-4">
+        <h2 class="text-2xl font-bold text-gray-800">Gerenciar Agenda de <span class="text-indigo-600">{{ emp.name }}</span></h2>
+        <button (click)="onClose()" class="text-gray-500 hover:text-gray-800 transition-colors">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-h-[70vh] overflow-y-auto pr-2">
+        <!-- Add Recurring Forms -->
+        <div class="space-y-6">
+          <!-- Recurring Work Form -->
+          <div class="space-y-4 p-4 border rounded-lg">
+            <h3 class="text-lg font-semibold text-gray-700 border-b pb-2">Turno de Trabalho Recorrente</h3>
+            <div class="space-y-3">
+              <div>
+                <label class="block text-sm font-medium text-gray-700">Dia da Semana</label>
+                <select (change)="workDayOfWeek.set(+$event.target.value)" [value]="workDayOfWeek()" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+                  @for(day of weekdays; track day.value) {
+                    <option [value]="day.value">{{ day.name }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700">Turno</label>
+                <select (change)="workPeriodId.set($event.target.value)" [value]="workPeriodId()" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+                   @if (periods().length === 0) {
+                    <option value="" disabled>Nenhum turno definido</option>
+                   }
+                   @for(period of periods(); track period.id) {
+                    <option [value]="period.id">{{ period.name }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700">Termina em (opcional)</label>
+                <input 
+                  type="date"
+                  [value]="workEndDate()"
+                  (input)="workEndDate.set($event.target.value)"
+                  class="mt-1 block w-full p-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                >
+              </div>
+            </div>
+            <button (click)="addRecurringWork()" [disabled]="!workPeriodId()" class="w-full bg-indigo-600 text-white px-4 py-2 mt-2 rounded-md hover:bg-indigo-700 transition-colors disabled:bg-indigo-300">
+              Adicionar Trabalho Recorrente
+            </button>
+          </div>
+          
+          <!-- Leave Period Form -->
+          <div class="space-y-4 p-4 border rounded-lg">
+            <h3 class="text-lg font-semibold text-gray-700 border-b pb-2">Adicionar Período de Ausência</h3>
+            <div class="space-y-3">
+               <div>
+                <label class="block text-sm font-medium text-gray-700">Motivo (ex: Férias)</label>
+                <input 
+                  type="text"
+                  [value]="leaveReason()"
+                  (input)="leaveReason.set($event.target.value)"
+                  class="mt-1 block w-full p-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                >
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700">Data de Início</label>
+                <input 
+                  type="date"
+                  [value]="leaveStartDate()"
+                  (input)="leaveStartDate.set($event.target.value)"
+                  class="mt-1 block w-full p-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                >
+              </div>
+              <div>
+                <label class="block text-sm font-medium text-gray-700">Data de Fim</label>
+                <input 
+                  type="date"
+                  [value]="leaveEndDate()"
+                  (input)="leaveEndDate.set($event.target.value)"
+                  class="mt-1 block w-full p-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+                >
+              </div>
+            </div>
+            <button (click)="addLeavePeriod()" [disabled]="!leaveReason().trim() || !leaveStartDate() || !leaveEndDate()" class="w-full bg-gray-600 text-white px-4 py-2 mt-2 rounded-md hover:bg-gray-700 transition-colors disabled:bg-gray-400">
+              Adicionar Ausência
+            </button>
+          </div>
+        </div>
+
+        <!-- Current Recurring & Leave List -->
+        <div class="space-y-4 p-4 border rounded-lg">
+          <h3 class="text-lg font-semibold text-gray-700 border-b pb-2">Recorrências Ativas</h3>
+          <div class="space-y-2">
+            @if (employeeRecurringAssignments().length > 0) {
+              @for(assignment of employeeRecurringAssignments(); track assignment.id) {
+                <div class="flex justify-between items-center bg-gray-50 p-3 rounded-md group">
+                  <div class="flex flex-col">
+                    <span class="font-bold text-gray-800">{{ getWeekdayName(assignment.dayOfWeek) }}</span>
+                    @if (getPeriodById(assignment.periodId); as period) {
+                       <span class="text-sm text-gray-600 mt-1">{{ period.name }}</span>
+                    }
+                    @if(assignment.endDate) {
+                      <span class="text-xs text-gray-500 mt-1">
+                        Até {{ formatDateForDisplay(assignment.endDate) }}
+                      </span>
+                    }
+                  </div>
+                  <div class="flex items-center space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button (click)="openEditModal(assignment)" class="text-gray-500 hover:text-indigo-700 transition-colors">
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.5L16.732 3.732z"></path></svg>
+                    </button>
+                    <button (click)="deleteRecurringAssignment(assignment.id)" class="text-red-500 hover:text-red-700 transition-colors">
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                  </div>
+                </div>
+              }
+            } @else {
+              <p class="text-gray-500 italic text-center py-4">Nenhuma regra de recorrência definida para este funcionário.</p>
+            }
+          </div>
+
+          <h3 class="text-lg font-semibold text-gray-700 border-b pb-2 mt-6">Períodos de Ausência</h3>
+          <div class="space-y-2">
+            @if (employeeLeavePeriods().length > 0) {
+              @for(leave of employeeLeavePeriods(); track leave.id) {
+                <div class="flex justify-between items-center bg-gray-50 p-3 rounded-md group">
+                  <div class="flex flex-col">
+                    <span class="font-bold text-gray-800">{{ leave.reason }}</span>
+                    <span class="text-xs text-gray-500 mt-1">
+                      {{ formatDateForDisplay(leave.startDate) }} até {{ formatDateForDisplay(leave.endDate) }}
+                    </span>
+                  </div>
+                  <div class="flex items-center space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                     <button (click)="deleteLeavePeriod(leave.id)" class="text-red-500 hover:text-red-700 transition-colors">
+                      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                  </div>
+                </div>
+              }
+            } @else {
+              <p class="text-gray-500 italic text-center py-4">Nenhum período de ausência definido.</p>
+            }
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Edit Recurring Assignment Modal -->
+@if (editingRA(); as ra) {
+  <div class="fixed inset-0 bg-black bg-opacity-60 z-50 flex justify-center items-center" (click)="closeEditModal()">
+    <div class="bg-white rounded-lg shadow-2xl p-6 w-full max-w-lg m-4" (click)="$event.stopPropagation()">
+      <div class="flex justify-between items-center border-b pb-3 mb-4">
+        <h2 class="text-2xl font-bold text-gray-800">Editar Recorrência</h2>
+        <button (click)="closeEditModal()" class="text-gray-500 hover:text-gray-800 transition-colors">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Dia da Semana</label>
+          <select (change)="editDayOfWeek.set(+$event.target.value)" [value]="editDayOfWeek()" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+            @for(day of weekdays; track day.value) {
+              <option [value]="day.value">{{ day.name }}</option>
+            }
+          </select>
+        </div>
+        
+        @if (ra.type === 'WORK') {
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Turno</label>
+            <select (change)="editPeriodId.set($event.target.value)" [value]="editPeriodId()" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md">
+               @for(period of periods(); track period.id) {
+                <option [value]="period.id">{{ period.name }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        <div>
+          <label class="block text-sm font-medium text-gray-700">Termina em (opcional)</label>
+          <input 
+            type="date"
+            [value]="editEndDate()"
+            (input)="editEndDate.set($event.target.value)"
+            class="mt-1 block w-full p-2 text-base border-gray-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md"
+          >
+        </div>
+      </div>
+      
+      <div class="mt-6 flex justify-end gap-3">
+        <button (click)="closeEditModal()" class="px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-md shadow-sm hover:bg-gray-50">
+          Cancelar
+        </button>
+        <button (click)="saveRecurringAssignment()" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 border border-transparent rounded-md shadow-sm hover:bg-indigo-700">
+          Salvar Alterações
+        </button>
+      </div>
+    </div>
+  </div>
+}
